@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <title>수학 그래프 파이터 - 토너먼트 에디션</title>
+    <style>
+      body {
+        background: #0c0c12;
+        color: #f0f0f5;
+        font-family: 'Malgun Gothic', sans-serif;
+        text-align: center;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+      }
+      #menu-screen,
+      #select-screen,
+      #game-screen {
+        display: none;
+      }
+      #menu-screen.active,
+      #select-screen.active,
+      #game-screen.active {
+        display: block;
+      }
+
+      h1 {
+        color: #00ffcc;
+        text-shadow: 0 0 15px rgba(0, 255, 204, 0.6);
+        margin-top: 40px;
+        font-size: 36px;
+      }
+      .btn {
+        background: #1a1a26;
+        color: #00ffcc;
+        border: 2px solid #00ffcc;
+        padding: 12px 28px;
+        font-size: 16px;
+        cursor: pointer;
+        border-radius: 8px;
+        margin: 8px;
+        font-weight: bold;
+        transition: all 0.3s ease;
+      }
+      .btn:hover {
+        background: #00ffcc;
+        color: #000;
+        box-shadow: 0 0 20px #00ffcc;
+        transform: translateY(-2px);
+      }
+      .btn:disabled {
+        border-color: #444;
+        color: #666;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+      }
+
+      .selection-container {
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+        margin-top: 20px;
+      }
+      .skill-box {
+        background: #151522;
+        border: 2px solid #333;
+        border-radius: 12px;
+        padding: 20px;
+        width: 420px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+      }
+      .skill-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 15px;
+      }
+      .skill-btn {
+        background: #222233;
+        color: #ccc;
+        border: 1px solid #444;
+        padding: 10px 6px;
+        cursor: pointer;
+        border-radius: 6px;
+        font-size: 12px;
+        transition: 0.2s;
+        line-height: 1.4;
+      }
+      .skill-btn:hover {
+        border-color: #00ffcc;
+        color: #fff;
+      }
+      .skill-btn.selected {
+        background: #00ffcc;
+        color: #000;
+        border-color: #00ffcc;
+        font-weight: bold;
+        box-shadow: 0 0 10px rgba(0, 255, 204, 0.4);
+      }
+      .skill-btn small {
+        display: block;
+        color: #7f8fa0;
+        font-size: 10px;
+        margin-top: 3px;
+      }
+      .skill-btn.selected small {
+        color: #003322;
+      }
+
+      #hud-table {
+        width: 1000px;
+        margin: 15px auto 5px auto;
+        border-collapse: collapse;
+      }
+      .hp-container {
+        background: #222;
+        width: 100%;
+        height: 28px;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 2px solid #444;
+        position: relative;
+      }
+      .hp-bar {
+        height: 100%;
+        width: 100%;
+        transform-origin: left;
+        transition: transform 0.15s linear;
+      }
+      #p1-hp {
+        background: linear-gradient(90deg, #ff3333, #aa0000);
+      }
+      #p2-hp {
+        background: linear-gradient(90deg, #0099ff, #0033aa);
+      }
+      .hp-text {
+        position: absolute;
+        width: 100%;
+        text-align: center;
+        top: 4px;
+        font-weight: bold;
+        font-size: 14px;
+        color: #fff;
+        text-shadow: 1px 1px 2px #000;
+      }
+
+      #score-center {
+        font-size: 36px;
+        color: #ffff00;
+        font-weight: bold;
+        text-shadow: 0 0 10px rgba(255, 255, 0, 0.5);
+      }
+
+      #cooldown-deck {
+        display: flex;
+        justify-content: center;
+        gap: 40px;
+        margin-top: 5px;
+        font-size: 13px;
+      }
+      .cd-slot {
+        display: inline-block;
+        background: #11111c;
+        padding: 5px 10px;
+        border-radius: 4px;
+        border: 1px solid #333;
+        min-width: 110px;
+      }
+
+      canvas {
+        background: #05050a;
+        border: 4px solid #1a1a26;
+        border-radius: 8px;
+        box-shadow: 0 0 35px rgba(0, 0, 0, 0.8);
+        display: block;
+        margin: 0 auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="menu-screen" class="active">
+      <h1>📐 MATH GRAPH FIGHTER ⚡</h1>
+      <p style="color: #7f7f9f">동아리 발표회 토너먼트 연동 시스템</p>
+      <div style="margin-top: 50px">
+        <button class="btn" onclick="enterMode('offline')">
+          오프라인 모드 (1 PC 대전)</button
+        ><br /><br />
+        <input
+          type="text"
+          id="room-code"
+          placeholder="방 코드 (예: 101)"
+          style="
+            padding: 12px;
+            font-size: 16px;
+            text-align: center;
+            border-radius: 6px;
+            border: 2px solid #333;
+            background: #111;
+            color: #fff;
+            width: 180px;
+          "
+        />
+        <br />
+        <button class="btn" onclick="enterMode('online', 'P1')">
+          온라인 방 개설 (방장)
+        </button>
+        <button class="btn" onclick="enterMode('online', 'P2')">
+          온라인 참가 (도전자)</button
+        ><br />
+        <button
+          class="btn"
+          onclick="enterMode('spectator')"
+          style="
+            border-color: #ffff00;
+            color: #ffff00;
+            box-shadow: 0 0 10px rgba(255, 255, 0, 0.2);
+          "
+        >
+          📺 전자칠판 실시간 중계 화면
+        </button>
+      </div>
+    </div>
+
+    <div id="select-screen">
+      <h2 id="room-title-text" style="color: #00ffcc">
+        ⚔️ 스킬 조합 셋업 (3개 선별)
+      </h2>
+      <div class="selection-container">
+        <div class="skill-box" id="p1-box">
+          <h3 style="color: #ff4d4d" id="p1-status-label">1P 선수 대기중</h3>
+          <div class="skill-grid" id="p1-grid"></div>
+        </div>
+        <div class="skill-box" id="p2-box">
+          <h3 style="color: #00ccff" id="p2-status-label">2P 선수 대기중</h3>
+          <div class="skill-grid" id="p2-grid"></div>
+        </div>
+      </div>
+      <br /><br />
+      <button
+        class="btn"
+        id="ready-btn"
+        onclick="pressReady()"
+        style="border-color: #ff00ff; color: #ff00ff"
+      >
+        준비 완료
+      </button>
+      <button
+        class="btn"
+        id="start-btn"
+        onclick="pressStart()"
+        style="border-color: #00ffcc; color: #00ffcc; display: none"
+      >
+        경기 개시 (방장)
+      </button>
+    </div>
+
+    <div id="game-screen">
+      <table id="hud-table">
+        <tr>
+          <td style="width: 42%; text-align: left; color: #ff4d4d">
+            <div style="margin-bottom: 4px; font-weight: bold">
+              PLAYER 1 (Left)
+            </div>
+            <div class="hp-container">
+              <div id="p1-hp" class="hp-bar"></div>
+              <div id="p1-hp-text" class="hp-text">200 / 200</div>
+            </div>
+          </td>
+          <td style="width: 16%; text-align: center; vertical-align: middle">
+            <div id="score-center">0 : 0</div>
+          </td>
+          <td style="width: 42%; text-align: right; color: #00ccff">
+            <div style="margin-bottom: 4px; font-weight: bold">
+              PLAYER 2 (Right)
+            </div>
+            <div class="hp-container">
+              <div id="p2-hp" class="hp-bar"></div>
+              <div id="p2-hp-text" class="hp-text">200 / 200</div>
+            </div>
+          </td>
+        </tr>
+      </table>
+      <div
+        id="round-banner"
+        style="
+          font-size: 18px;
+          color: #00ffcc;
+          font-weight: bold;
+          margin-bottom: 8px;
+        "
+      >
+        ROUND 1
+      </div>
+
+      <canvas id="arenaCanvas" width="1000" height="420"></canvas>
+
+      <div id="cooldown-deck">
+        <div>
+          <span style="color: #ff4d4d; font-weight: bold">1P CD:</span>
+          <div id="p1-cd-0" class="cd-slot">-</div>
+          <div id="p1-cd-1" class="cd-slot">-</div>
+          <div id="p1-cd-2" class="cd-slot">-</div>
+        </div>
+        <div>
+          <span style="color: #00ccff; font-weight: bold">2P CD:</span>
+          <div id="p2-cd-0" class="cd-slot">-</div>
+          <div id="p2-cd-1" class="cd-slot">-</div>
+          <div id="p2-cd-2" class="cd-slot">-</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* ============================================================
+   ENGINE (포팅됨: 그래프 스킬 물리엔진)
+   ============================================================ */
+
+      const SKILL_LIST = [
+        {
+          id: 'cross',
+          name: 'y = x  &  y = -x',
+          damage: 20,
+          cooldown: 3,
+          formula: 'y=x&-x',
+          description: '몸에서 X자 빔 방출, 대미지 20, 쿨타임 3초',
+        },
+        {
+          id: 'abs',
+          name: 'y = |x|',
+          damage: 20,
+          cooldown: 5,
+          formula: 'y=|x|',
+          description: 'V자 형태로 아래 급강하 돌격, 대미지 30, 쿨타임 5초',
+        },
+        {
+          id: 'sin',
+          name: 'y = sin x',
+          damage: 10,
+          cooldown: 3,
+          formula: 'y=sinx',
+          description: '이동 방향 사인파 투사체, 대미지 10, 쿨타임 3초',
+        },
+        {
+          id: 'tan',
+          name: 'y = tan x',
+          damage: 0,
+          cooldown: 5,
+          formula: 'y=tanx',
+          description: '앞 위치에 탄젠트 번개 낙뢰, 대미지 0, 쿨타임 5초',
+        },
+        {
+          id: 'parabola',
+          name: 'y = x²',
+          damage: 20,
+          cooldown: 4,
+          formula: 'y=x²',
+          description: '포물선 돌진 후 날려버림, 대미지 20, 쿨타임 4초',
+        },
+        {
+          id: 'exp',
+          name: 'y = eˣ',
+          damage: 30,
+          cooldown: 5,
+          formula: 'y=eˣ',
+          description: '지수곡선 따라 어퍼컷 돌진, 대미지 30, 쿨타임 5초',
+        },
+        {
+          id: 'log',
+          name: 'y = log x',
+          damage: 20,
+          cooldown: 4,
+          formula: 'y=logx',
+          description: '로그곡선 따라 빠른 대쉬 공격, 대미지 20, 쿨타임 4초',
+        },
+        {
+          id: 'circle',
+          name: 'x² + y² = 9',
+          damage: 5,
+          cooldown: 8,
+          formula: 'x²+y²=9',
+          description: '반지름 3 보호막, 공격 차단 + 접촉 5피, 쿨타임 8초',
+        },
+        {
+          id: 'discriminant',
+          name: '판별식 D',
+          damage: 0,
+          cooldown: 6,
+          formula: 'D=b²-4ac',
+          description: '랜덤(-20~20): 음=자해, 양=공격, 0=체력교환, 쿨타임 6초',
+        },
+      ];
+
+      const WORLD_W = 24;
+      const WORLD_H = 10;
+      const GRAVITY = -25;
+      const JUMP_VY = 15;
+      const MOVE_SPEED = 6;
+      const PLAYER_RADIUS = 0.9;
+      const WALL_X = 11.5;
+      const WORLD_VIEW_W = 24;
+      const WORLD_VIEW_H = 10;
+
+      function createPlayer(idx, skills) {
+        return {
+          x: idx === 0 ? -7 : 7,
+          y: PLAYER_RADIUS,
+          vx: 0,
+          vy: 0,
+          hp: 200,
+          maxHp: 200,
+          facingRight: idx === 0,
+          skills,
+          cooldowns: {},
+          isGrounded: true,
+          shieldActive: false,
+          shieldTimer: 0,
+          dashType: null,
+          dashDir: 1,
+          dashTimer: 0,
+          dashElapsed: 0,
+          dashDamageApplied: false,
+          dashStartX: 0,
+          dashStartY: 0,
+          knockbackTimer: 0,
+          stunTimer: 0,
+          hitFlashTimer: 0,
+        };
+      }
+
+      function createGameState(p1Skills, p2Skills) {
+        return {
+          players: [createPlayer(0, p1Skills), createPlayer(1, p2Skills)],
+          projectiles: [],
+          floatingTexts: [],
+          nextId: 1,
+          time: 0,
+          winner: null,
+        };
+      }
+
+      function getProjectileHitPoints(proj) {
+        const pts = [];
+        const { x, y, type, dir } = proj;
+        switch (type) {
+          case 'cross': {
+            for (let t = 0.3; t <= 4.5; t += 0.3) {
+              pts.push([x + t, y + t]);
+              pts.push([x - t, y + t]);
+              pts.push([x + t, y - t]);
+              pts.push([x - t, y - t]);
+            }
+            break;
+          }
+          case 'sin': {
+            for (let t = 0; t <= 5; t += 0.2) {
+              pts.push([x + t * dir, y + Math.sin(t * 2.5) * 1.2]);
+            }
+            break;
+          }
+          case 'tan': {
+            for (let branch = -1; branch <= 1; branch++) {
+              const offset = branch * Math.PI;
+              for (let t = -1.4; t <= 1.4; t += 0.08) {
+                const tv = Math.tan(t);
+                if (Math.abs(tv) < 7)
+                  pts.push([x + (t + offset) * 0.8, y + tv * 0.7]);
+              }
+            }
+            break;
+          }
+          default:
+            break;
+        }
+        return pts;
+      }
+
+      function circleHitsPoints(cx, cy, r, pts) {
+        for (const [px, py] of pts) {
+          const dx = cx - px,
+            dy = cy - py;
+          if (dx * dx + dy * dy <= r * r) return true;
+        }
+        return false;
+      }
+
+      function playersOverlap(ax, ay, bx, by, r) {
+        const dx = ax - bx,
+          dy = ay - by;
+        return dx * dx + dy * dy < r * r;
+      }
+
+      function dashVelocity(type, elapsed, dir) {
+        switch (type) {
+          case 'parabola':
+            return [dir * 15, 0];
+          case 'abs':
+            return [0, -18];
+          case 'exp': {
+            const t = elapsed;
+            const vx = dir * 12 * Math.exp(-t * 3);
+            const vy = 13 * Math.exp(t * 3.5);
+            return [vx, Math.min(vy, 35)];
+          }
+          case 'log': {
+            const t = Math.min(elapsed + 0.1, 2);
+            const vx = (dir * 14) / (t + 0.5);
+            const vy = 3 * Math.exp(-elapsed * 2.5);
+            return [vx, vy];
+          }
+          default:
+            return [0, 0];
+        }
+      }
+
+      function fireSkill(state, playerIdx, skillSlot) {
+        const player = state.players[playerIdx];
+        if (player.stunTimer > 0) return state;
+
+        const skillId = player.skills[skillSlot];
+        if (!skillId) return state;
+        if ((player.cooldowns[skillId] ?? 0) > 0) return state;
+        const dashSkills = ['parabola', 'abs', 'exp', 'log'];
+        if (dashSkills.includes(skillId) && player.dashType !== null)
+          return state;
+
+        const info = SKILL_LIST.find((s) => s.id === skillId);
+        let ns = { ...state };
+        const newPlayers = [...ns.players];
+        const dir = player.facingRight ? 1 : -1;
+
+        newPlayers[playerIdx] = {
+          ...player,
+          cooldowns: { ...player.cooldowns, [skillId]: info.cooldown },
+        };
+
+        switch (skillId) {
+          case 'cross': {
+            ns.projectiles = [
+              ...ns.projectiles,
+              {
+                id: ns.nextId++,
+                owner: playerIdx,
+                type: 'cross',
+                x: player.x,
+                y: player.y,
+                vx: 0,
+                vy: 0,
+                lifetime: 0.5,
+                maxLifetime: 0.5,
+                damage: 20,
+                hasHit: false,
+                dir,
+              },
+            ];
+            break;
+          }
+          case 'sin': {
+            ns.projectiles = [
+              ...ns.projectiles,
+              {
+                id: ns.nextId++,
+                owner: playerIdx,
+                type: 'sin',
+                x: player.x,
+                y: player.y,
+                vx: dir * 8,
+                vy: 0,
+                lifetime: 2,
+                maxLifetime: 2,
+                damage: 10,
+                hasHit: false,
+                dir,
+              },
+            ];
+            break;
+          }
+          case 'tan': {
+            const spawnX = player.x + dir * 4;
+            ns.projectiles = [
+              ...ns.projectiles,
+              {
+                id: ns.nextId++,
+                owner: playerIdx,
+                type: 'tan',
+                x: spawnX,
+                y: player.y,
+                vx: 0,
+                vy: 0,
+                lifetime: 0.7,
+                maxLifetime: 0.7,
+                damage: 0,
+                hasHit: false,
+                dir,
+              },
+            ];
+            break;
+          }
+          case 'parabola': {
+            newPlayers[playerIdx] = {
+              ...newPlayers[playerIdx],
+              dashType: 'parabola',
+              dashDir: dir,
+              dashTimer: 0.85,
+              dashElapsed: 0,
+              dashDamageApplied: false,
+              dashStartX: player.x,
+              dashStartY: player.y,
+              vx: dir * 15,
+              vy: 0,
+              isGrounded: false,
+            };
+            break;
+          }
+          case 'abs': {
+            newPlayers[playerIdx] = {
+              ...newPlayers[playerIdx],
+              dashType: 'abs',
+              dashDir: dir,
+              dashTimer: 0.4,
+              dashElapsed: 0,
+              dashDamageApplied: false,
+              dashStartX: player.x,
+              dashStartY: player.y,
+              vx: 0,
+              vy: -18,
+              isGrounded: false,
+            };
+            break;
+          }
+          case 'exp': {
+            newPlayers[playerIdx] = {
+              ...newPlayers[playerIdx],
+              dashType: 'exp',
+              dashDir: dir,
+              dashTimer: 0.8,
+              dashElapsed: 0,
+              dashDamageApplied: false,
+              dashStartX: player.x,
+              dashStartY: player.y,
+              vx: dir * 10,
+              vy: 10,
+              isGrounded: false,
+            };
+            break;
+          }
+          case 'log': {
+            newPlayers[playerIdx] = {
+              ...newPlayers[playerIdx],
+              dashType: 'log',
+              dashDir: dir,
+              dashTimer: 0.9,
+              dashElapsed: 0,
+              dashDamageApplied: false,
+              dashStartX: player.x,
+              dashStartY: player.y,
+              vx: dir * 14,
+              vy: 3,
+              isGrounded: false,
+            };
+            break;
+          }
+          case 'circle': {
+            newPlayers[playerIdx] = {
+              ...newPlayers[playerIdx],
+              shieldActive: true,
+              shieldTimer: 2,
+            };
+            break;
+          }
+          case 'discriminant': {
+            const randVal = Math.floor(Math.random() * 31) - 10;
+            let text = '',
+              textColor = '#ffffff';
+            if (randVal < 0) {
+              const dmg = Math.abs(randVal);
+              newPlayers[playerIdx] = {
+                ...newPlayers[playerIdx],
+                hp: Math.max(0, newPlayers[playerIdx].hp - dmg),
+                hitFlashTimer: 0.15,
+              };
+              text = `D=${randVal} → 자해 ${dmg}!`;
+              textColor = playerIdx === 0 ? '#ff6666' : '#6688ff';
+            } else if (randVal > 0) {
+              const targetIdx = 1 - playerIdx;
+              newPlayers[targetIdx] = {
+                ...newPlayers[targetIdx],
+                hp: Math.max(0, newPlayers[targetIdx].hp - randVal),
+                hitFlashTimer: 0.15,
+              };
+              text = `D=${randVal} → 공격 ${randVal}!`;
+              textColor = '#ffff00';
+            } else {
+              const hp1 = newPlayers[0].hp,
+                hp2 = newPlayers[1].hp;
+              newPlayers[0] = {
+                ...newPlayers[0],
+                hp: hp2,
+                hitFlashTimer: 0.15,
+              };
+              newPlayers[1] = {
+                ...newPlayers[1],
+                hp: hp1,
+                hitFlashTimer: 0.15,
+              };
+              text = `D=0 → 체력 교환!`;
+              textColor = '#ff88ff';
+            }
+            ns.floatingTexts = [
+              ...ns.floatingTexts,
+              {
+                id: ns.nextId++,
+                x: player.x,
+                y: player.y + 2,
+                text,
+                color: textColor,
+                timer: 2.5,
+                vy: 1,
+              },
+            ];
+            break;
+          }
+        }
+
+        ns.players = newPlayers;
+        return ns;
+      }
+
+      function updateGame(state, input, dt, justPressedSkills) {
+        if (state.winner !== null) return state;
+
+        let ns = { ...state };
+        for (const slot of justPressedSkills.p1) ns = fireSkill(ns, 0, slot);
+        for (const slot of justPressedSkills.p2) ns = fireSkill(ns, 1, slot);
+
+        let players = ns.players.map((p) => ({ ...p }));
+        const p1OriginalHp = players[0].hp;
+        const p2OriginalHp = players[1].hp;
+
+        const newFloats = [...ns.floatingTexts];
+        let nextId = ns.nextId;
+
+        for (let i = 0; i < 2; i++) {
+          let p = players[i];
+
+          if (p.stunTimer > 0) {
+            p.stunTimer = Math.max(0, p.stunTimer - dt);
+            p.vx = 0;
+            p.dashType = null;
+          }
+          if (p.knockbackTimer > 0)
+            p.knockbackTimer = Math.max(0, p.knockbackTimer - dt);
+          if (p.hitFlashTimer > 0)
+            p.hitFlashTimer = Math.max(0, p.hitFlashTimer - dt);
+          if (p.shieldActive) {
+            p.shieldTimer -= dt;
+            if (p.shieldTimer <= 0) {
+              p.shieldActive = false;
+              p.shieldTimer = 0;
+            }
+          }
+
+          const cd = { ...p.cooldowns };
+          for (const k of Object.keys(cd)) {
+            if (cd[k] > 0) cd[k] = Math.max(0, cd[k] - dt);
+          }
+          p.cooldowns = cd;
+
+          const isLeft = i === 0 ? input.left1 : input.left2;
+          const isRight = i === 0 ? input.right1 : input.right2;
+          const isJump = i === 0 ? input.up1 : input.up2;
+
+          if (p.stunTimer <= 0 && p.dashType !== null) {
+            p.dashElapsed += dt;
+            p.dashTimer -= dt;
+            const [dvx, dvy] = dashVelocity(
+              p.dashType,
+              p.dashElapsed,
+              p.dashDir
+            );
+            p.vx = dvx;
+            p.vy = dvy;
+            if (p.dashTimer <= 0) {
+              p.dashType = null;
+              p.vx = 0;
+            }
+          } else if (p.stunTimer <= 0 && p.knockbackTimer <= 0) {
+            if (isLeft) {
+              p.vx = -MOVE_SPEED;
+              p.facingRight = false;
+            } else if (isRight) {
+              p.vx = MOVE_SPEED;
+              p.facingRight = true;
+            } else p.vx = 0;
+            if (isJump && p.isGrounded) {
+              p.vy = JUMP_VY;
+              p.isGrounded = false;
+            }
+          }
+
+          if (!p.isGrounded && p.dashType === null) p.vy += GRAVITY * dt;
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          if (p.y <= PLAYER_RADIUS) {
+            p.y = PLAYER_RADIUS;
+            p.vy = 0;
+            p.isGrounded = true;
+            if (
+              p.dashType === 'abs' ||
+              p.dashType === 'exp' ||
+              p.dashType === 'log'
+            )
+              p.dashType = null;
+          }
+          if (p.y > WORLD_H - PLAYER_RADIUS) {
+            p.y = WORLD_H - PLAYER_RADIUS;
+            p.vy = 0;
+            p.dashType = null;
+          }
+          if (p.x < -WALL_X + PLAYER_RADIUS) {
+            p.x = -WALL_X + PLAYER_RADIUS;
+            p.vx = 0;
+            if (p.dashType) p.dashType = null;
+          }
+          if (p.x > WALL_X - PLAYER_RADIUS) {
+            p.x = WALL_X - PLAYER_RADIUS;
+            p.vx = 0;
+            if (p.dashType) p.dashType = null;
+          }
+        }
+
+        let p1NextState = { ...players[0] };
+        let p2NextState = { ...players[1] };
+
+        for (let i = 0; i < 2; i++) {
+          const attacker = players[i];
+          const targetIdx = 1 - i;
+          const target = players[targetIdx];
+
+          if (attacker.dashType !== null && !attacker.dashDamageApplied) {
+            const overlap = playersOverlap(
+              attacker.x,
+              attacker.y,
+              target.x,
+              target.y,
+              PLAYER_RADIUS * 2.2
+            );
+            if (overlap) {
+              const info = SKILL_LIST.find((s) => s.id === attacker.dashType);
+              const dmg = target.shieldActive ? 0 : info?.damage ?? 20;
+              const kbDir = attacker.dashDir;
+
+              let kbVx = kbDir * 10,
+                kbVy = 6;
+              if (attacker.dashType === 'abs') {
+                kbVx = (target.x - attacker.x) * 3;
+                kbVy = 5;
+              }
+              if (attacker.dashType === 'exp') {
+                kbVx = kbDir * 4;
+                kbVy = 20;
+              }
+              if (attacker.dashType === 'log') {
+                kbVx = kbDir * 14;
+                kbVy = 3;
+              }
+
+              const updatedTarget = {
+                hp: Math.max(
+                  0,
+                  (targetIdx === 0 ? p1NextState.hp : p2NextState.hp) - dmg
+                ),
+                vx: target.shieldActive ? target.vx : kbVx,
+                vy: target.shieldActive ? target.vy : kbVy,
+                isGrounded: target.shieldActive ? target.isGrounded : false,
+                knockbackTimer: target.shieldActive
+                  ? target.knockbackTimer
+                  : 0.5,
+                dashType: target.shieldActive ? target.dashType : null,
+                hitFlashTimer: target.shieldActive ? 0 : 0.15,
+              };
+
+              if (targetIdx === 0)
+                p1NextState = { ...p1NextState, ...updatedTarget };
+              else p2NextState = { ...p2NextState, ...updatedTarget };
+
+              const updatedAttacker = {
+                dashDamageApplied: true,
+                dashType: null,
+                vx: 0,
+                vy: attacker.dashType === 'exp' ? 5 : 0,
+              };
+              if (i === 0) p1NextState = { ...p1NextState, ...updatedAttacker };
+              else p2NextState = { ...p2NextState, ...updatedAttacker };
+
+              newFloats.push({
+                id: nextId++,
+                x: target.x,
+                y: target.y + 1.5,
+                text: target.shieldActive ? 'Guard!' : `-${dmg}`,
+                color: target.shieldActive
+                  ? '#ffff00'
+                  : i === 0
+                  ? '#ff6666'
+                  : '#6688ff',
+                timer: 2.0,
+                vy: 1.5,
+              });
+            }
+          }
+        }
+
+        players[0] = p1NextState;
+        players[1] = p2NextState;
+
+        let projectiles = ns.projectiles.map((p) => ({ ...p }));
+        projectiles = projectiles
+          .map((proj) => {
+            proj.x += proj.vx * dt;
+            proj.y += proj.vy * dt;
+            proj.lifetime -= dt;
+            return proj;
+          })
+          .filter((proj) => proj.lifetime > 0);
+
+        for (const proj of projectiles) {
+          if (proj.hasHit) continue;
+          const targetIdx = 1 - proj.owner;
+          const target = players[targetIdx];
+
+          if (target.shieldActive) {
+            const dx = proj.x - target.x,
+              dy = proj.y - target.y;
+            if (Math.sqrt(dx * dx + dy * dy) < 3.5) {
+              proj.hasHit = true;
+              continue;
+            }
+          }
+
+          const pts = getProjectileHitPoints(proj);
+          if (circleHitsPoints(target.x, target.y, PLAYER_RADIUS * 1.1, pts)) {
+            proj.hasHit = true;
+            const kbDir = target.x > proj.x ? 1 : -1;
+            const isTangent = proj.type === 'tan';
+            const finalDamage = target.shieldActive ? 0 : proj.damage;
+
+            players[targetIdx] = {
+              ...target,
+              hp: Math.max(0, target.hp - finalDamage),
+              vx: target.shieldActive ? target.vx : isTangent ? 0 : kbDir * 4,
+              vy: target.shieldActive ? target.vy : isTangent ? 0 : 3,
+              knockbackTimer: target.shieldActive
+                ? target.knockbackTimer
+                : isTangent
+                ? 0
+                : 0.2,
+              isGrounded: target.shieldActive
+                ? target.isGrounded
+                : isTangent
+                ? true
+                : false,
+              stunTimer: target.shieldActive
+                ? target.stunTimer
+                : isTangent
+                ? 1.0
+                : target.stunTimer,
+              hitFlashTimer: target.shieldActive ? 0 : 0.15,
+            };
+
+            if (isTangent && !target.shieldActive) {
+              newFloats.push({
+                id: nextId++,
+                x: target.x,
+                y: target.y + 2.5,
+                text: '기절!',
+                color: '#ffff00',
+                timer: 1.0,
+                vy: 1.0,
+              });
+            }
+            newFloats.push({
+              id: nextId++,
+              x: target.x,
+              y: target.y + 1.5,
+              text: target.shieldActive ? 'Guard!' : `-${proj.damage}`,
+              color: target.shieldActive
+                ? '#ffff00'
+                : proj.owner === 0
+                ? '#ff6666'
+                : '#6688ff',
+              timer: 2.0,
+              vy: 1.5,
+            });
+          }
+        }
+
+        for (let i = 0; i < 2; i++) {
+          const sh = players[i];
+          const opp = players[1 - i];
+          if (sh.shieldActive) {
+            const dx = opp.x - sh.x,
+              dy = opp.y - sh.y;
+            if (Math.sqrt(dx * dx + dy * dy) < 3.0) {
+              players[1 - i] = {
+                ...opp,
+                hp: Math.max(0, opp.hp - 5 * dt),
+                hitFlashTimer: 0.12,
+              };
+            }
+          }
+        }
+
+        if (players[0].shieldActive) {
+          players[0].hp = p1OriginalHp;
+          players[0].knockbackTimer = 0;
+          players[0].stunTimer = 0;
+          players[0].hitFlashTimer = 0;
+        }
+        if (players[1].shieldActive) {
+          players[1].hp = p2OriginalHp;
+          players[1].knockbackTimer = 0;
+          players[1].stunTimer = 0;
+          players[1].hitFlashTimer = 0;
+        }
+
+        const updatedFloats = newFloats
+          .map((t) => ({ ...t, timer: t.timer - dt, y: t.y + t.vy * dt }))
+          .filter((t) => t.timer > 0);
+
+        let winner = null;
+        if (players[0].hp <= 0) winner = 1;
+        else if (players[1].hp <= 0) winner = 0;
+
+        return {
+          ...ns,
+          players: [players[0], players[1]],
+          projectiles,
+          floatingTexts: updatedFloats,
+          nextId,
+          time: ns.time + dt,
+          winner,
+        };
+      }
+
+      function worldToCanvas(wx, wy, canvas) {
+        const scaleX = canvas.width / WORLD_VIEW_W;
+        const scaleY = canvas.height / WORLD_VIEW_H;
+        const scale = Math.min(scaleX, scaleY);
+        const ox = (canvas.width - WORLD_VIEW_W * scale) / 2;
+        const oy = (canvas.height - WORLD_VIEW_H * scale) / 2;
+        return [
+          ox + (wx + WORLD_VIEW_W / 2) * scale,
+          canvas.height - oy - wy * scale,
+        ];
+      }
+
+      function getScale(canvas) {
+        return Math.min(
+          canvas.width / WORLD_VIEW_W,
+          canvas.height / WORLD_VIEW_H
+        );
+      }
+
+      function renderGame(ctx, canvas, state) {
+        const w = canvas.width,
+          h = canvas.height;
+        const scale = getScale(canvas);
+        const toC = (wx, wy) => worldToCanvas(wx, wy, canvas);
+
+        ctx.fillStyle = '#08081a';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(50,70,130,0.3)';
+        ctx.lineWidth = 0.5;
+        for (let x = -12; x <= 12; x++) {
+          const [cx] = toC(x, 0);
+          ctx.beginPath();
+          ctx.moveTo(cx, 0);
+          ctx.lineTo(cx, h);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= 10; y++) {
+          const [, cy] = toC(0, y);
+          ctx.beginPath();
+          ctx.moveTo(0, cy);
+          ctx.lineTo(w, cy);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = 'rgba(140,180,255,0.6)';
+        ctx.lineWidth = 1.5;
+        const [, axY] = toC(0, 0);
+        ctx.beginPath();
+        ctx.moveTo(0, axY);
+        ctx.lineTo(w, axY);
+        ctx.stroke();
+        const [axX] = toC(0, 0);
+        ctx.beginPath();
+        ctx.moveTo(axX, 0);
+        ctx.lineTo(axX, h);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(140,180,255,0.4)';
+        ctx.font = `${Math.max(9, scale * 0.18)}px monospace`;
+        ctx.textAlign = 'center';
+        for (let x = -10; x <= 10; x += 2) {
+          if (x === 0) continue;
+          const [cx, cy] = toC(x, 0);
+          ctx.fillText(`${x}`, cx, cy + 13);
+        }
+        ctx.textAlign = 'right';
+        for (let y = 2; y <= 9; y += 2) {
+          const [cx, cy] = toC(0, y);
+          ctx.fillText(`${y}`, cx - 4, cy + 4);
+        }
+
+        ctx.strokeStyle = 'rgba(180,80,80,0.45)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 4]);
+        const [wL] = toC(-WALL_X, 0);
+        const [wR] = toC(WALL_X, 0);
+        ctx.beginPath();
+        ctx.moveTo(wL, 0);
+        ctx.lineTo(wL, h);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(wR, 0);
+        ctx.lineTo(wR, h);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        for (const proj of state.projectiles)
+          renderProjectile(ctx, canvas, proj, scale, toC);
+
+        for (let i = 0; i < 2; i++) {
+          const p = state.players[i];
+          if (p.dashType) renderDashTrail(ctx, canvas, p, i, scale, toC);
+        }
+
+        for (let i = 0; i < 2; i++) {
+          const p = state.players[i];
+          if (!p.shieldActive) continue;
+          const [px, py] = toC(p.x, p.y);
+          const sr = 3 * scale;
+          const alpha = Math.min(1, p.shieldTimer);
+          ctx.save();
+          ctx.shadowColor = i === 0 ? '#ff4444' : '#4488ff';
+          ctx.shadowBlur = 20;
+          ctx.strokeStyle =
+            i === 0
+              ? `rgba(255,100,100,${0.7 * alpha})`
+              : `rgba(100,160,255,${0.7 * alpha})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(px, py, sr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle =
+            i === 0
+              ? `rgba(255,100,100,${0.07 * alpha})`
+              : `rgba(100,160,255,${0.07 * alpha})`;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (let i = 0; i < 2; i++) {
+          const p = state.players[i];
+          const [px, py] = toC(p.x, p.y);
+          const r = PLAYER_RADIUS * scale;
+
+          const isHit = p.hitFlashTimer > 0;
+          const col = isHit ? '#ff0000' : i === 0 ? '#ff3333' : '#3366ff';
+          const glow = isHit
+            ? '#ff5555'
+            : p.stunTimer > 0
+            ? '#ffff00'
+            : i === 0
+            ? '#ff8888'
+            : '#88aaff';
+
+          ctx.save();
+          ctx.shadowColor = glow;
+          ctx.shadowBlur = p.dashType ? 30 : 12;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = isHit
+            ? 'rgba(255, 0, 0, 0.8)'
+            : i === 0
+            ? 'rgba(255,50,50,0.15)'
+            : 'rgba(50,100,255,0.15)';
+          ctx.fill();
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = p.stunTimer > 0 && !isHit ? '#ffff00' : col;
+          ctx.font = `bold ${Math.max(10, scale * 0.23)}px monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            p.stunTimer > 0 && !isHit ? 'STUN' : i === 0 ? 'P1' : 'P2',
+            px,
+            py + 4
+          );
+
+          if (p.stunTimer <= 0)
+            ctx.fillText(
+              p.facingRight ? '▶' : '◀',
+              px + (p.facingRight ? r + 7 : -(r + 7)),
+              py + 4
+            );
+          ctx.restore();
+        }
+
+        for (const ft of state.floatingTexts) {
+          const [ftx, fty] = toC(ft.x, ft.y);
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, ft.timer);
+          ctx.fillStyle = ft.color;
+          ctx.font = `bold ${Math.max(13, scale * 0.33)}px monospace`;
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 3;
+          ctx.strokeText(ft.text, ftx, fty);
+          ctx.fillText(ft.text, ftx, fty);
+          ctx.restore();
+        }
+
+        if (state.winner !== null) {
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          ctx.fillRect(0, 0, w, h);
+          const wc = state.winner === 0 ? '#ff4444' : '#4488ff';
+          ctx.fillStyle = wc;
+          ctx.font = `bold ${Math.max(28, scale * 0.85)}px monospace`;
+          ctx.textAlign = 'center';
+          ctx.shadowColor = wc;
+          ctx.shadowBlur = 30;
+          ctx.fillText(`Player ${state.winner + 1}  WIN!`, w / 2, h / 2 - 20);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#aaaacc';
+          ctx.font = `${Math.max(14, scale * 0.36)}px monospace`;
+          ctx.fillText('자동으로 다음 라운드로 진행됩니다', w / 2, h / 2 + 40);
+        }
+      }
+
+      function renderProjectile(ctx, _canvas, proj, scale, toC) {
+        const col = proj.owner === 0 ? '#ff4444' : '#4488ff';
+        const glow = proj.owner === 0 ? '#ff8888' : '#88aaff';
+        const alpha = Math.min(1, (proj.lifetime / proj.maxLifetime) * 2);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.strokeStyle = col;
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2.5;
+
+        switch (proj.type) {
+          case 'cross': {
+            const progress = 1 - proj.lifetime / proj.maxLifetime;
+            const ext = 1.5 + progress * 3.5;
+            for (const [dx, dy] of [
+              [1, 1],
+              [1, -1],
+              [-1, 1],
+              [-1, -1],
+            ]) {
+              const [x0, y0] = toC(proj.x, proj.y);
+              const [x1, y1] = toC(proj.x + dx * ext, proj.y + dy * ext);
+              ctx.beginPath();
+              ctx.moveTo(x0, y0);
+              ctx.lineTo(x1, y1);
+              ctx.stroke();
+            }
+            const [cx, cy] = toC(proj.x, proj.y);
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+          case 'sin': {
+            ctx.beginPath();
+            let first = true;
+            for (let t = 0; t <= 5; t += 0.1) {
+              const wx = proj.x + t * proj.dir;
+              const wy = proj.y + Math.sin(t * 2.5) * 1.2;
+              const [cx, cy] = toC(wx, wy);
+              if (first) {
+                ctx.moveTo(cx, cy);
+                first = false;
+              } else ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+            break;
+          }
+          case 'tan': {
+            const flash =
+              proj.lifetime > proj.maxLifetime * 0.5
+                ? 1
+                : proj.lifetime / (proj.maxLifetime * 0.5);
+            ctx.globalAlpha = flash;
+            ctx.lineWidth = 3;
+            for (let branch = -1; branch <= 1; branch++) {
+              const off = branch * Math.PI;
+              ctx.beginPath();
+              let first = true;
+              for (let t = -1.45; t <= 1.45; t += 0.06) {
+                const tv = Math.tan(t);
+                if (Math.abs(tv) > 7) {
+                  first = true;
+                  continue;
+                }
+                const jitter = (Math.random() - 0.5) * 0.15;
+                const [cx, cy] = toC(
+                  proj.x + (t + off) * 0.8 + jitter,
+                  proj.y + tv * 0.7
+                );
+                if (first) {
+                  ctx.moveTo(cx, cy);
+                  first = false;
+                } else ctx.lineTo(cx, cy);
+              }
+              ctx.stroke();
+            }
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.shadowColor = '#ffffff';
+            ctx.shadowBlur = 20;
+            const [bx, by] = toC(proj.x, WORLD_H);
+            const [tx, ty] = toC(proj.x, proj.y + 6);
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+            break;
+          }
+          default:
+            break;
+        }
+        ctx.restore();
+      }
+
+      function renderDashTrail(ctx, _canvas, p, playerIdx, scale, toC) {
+        const col = playerIdx === 0 ? '#ff4444' : '#4488ff';
+        const glow = playerIdx === 0 ? '#ff8888' : '#88aaff';
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 20;
+        ctx.lineWidth = 2.5;
+
+        switch (p.dashType) {
+          case 'parabola': {
+            ctx.beginPath();
+            let first = true;
+            for (let t = -2; t <= 2; t += 0.15) {
+              const wx = p.x + t * p.dashDir * 0.7;
+              const wy = p.y + t * t * 0.5;
+              if (wy < 0 || wy > WORLD_H) {
+                first = true;
+                continue;
+              }
+              const [cx, cy] = toC(wx, wy);
+              if (first) {
+                ctx.moveTo(cx, cy);
+                first = false;
+              } else ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+            break;
+          }
+          case 'abs': {
+            ctx.beginPath();
+            let first = true;
+            for (let t = -2.5; t <= 2.5; t += 0.15) {
+              const wx = p.x + t;
+              const wy = p.y - 1.6 + Math.abs(t) * 0.8;
+              const [cx, cy] = toC(wx, wy);
+              if (first) {
+                ctx.moveTo(cx, cy);
+                first = false;
+              } else ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+            break;
+          }
+          case 'exp': {
+            ctx.beginPath();
+            let first = true;
+            for (let t = 0; t <= p.dashElapsed; t += 0.03) {
+              const wx =
+                p.dashStartX + p.dashDir * (12 / 3) * (1 - Math.exp(-t * 2.5));
+              const wy = p.dashStartY + (13 / 3.5) * (Math.exp(t * 3.5) - 1);
+              if (wy > WORLD_H || wy < 0) {
+                first = true;
+                continue;
+              }
+              const [cx, cy] = toC(wx, wy);
+              if (first) {
+                ctx.moveTo(cx, cy);
+                first = false;
+              } else ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+            break;
+          }
+          case 'log': {
+            ctx.beginPath();
+            let first = true;
+            for (let t = 0; t <= Math.max(0.1, p.dashElapsed); t += 0.04) {
+              const wx = p.dashStartX + p.dashDir * Math.log(t * 8 + 1) * 4;
+              const wy = p.dashStartY + Math.log(t * 5 + 1) * 0.8;
+              if (wy > WORLD_H || wy < 0) {
+                first = true;
+                continue;
+              }
+              const [cx, cy] = toC(wx, wy);
+              if (first) {
+                ctx.moveTo(cx, cy);
+                first = false;
+              } else ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+            ctx.globalAlpha = 0.5;
+            ctx.beginPath();
+            first = true;
+            for (let t = 0; t <= 3; t += 0.1) {
+              const wx = p.x + p.dashDir * (Math.log(t) * 0.7);
+              const wy = p.y + Math.log(t) * 0.5;
+              if (wy > WORLD_H || wy < 0) {
+                first = true;
+                continue;
+              }
+              const [cx, cy] = toC(wx, wy);
+              if (first) {
+                ctx.moveTo(cx, cy);
+                first = false;
+              } else ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+            break;
+          }
+        }
+        ctx.restore();
+      }
+
+      /* ============================================================
+   APP (메뉴 / 로비 / 네트워크 / 게임 루프)
+   ============================================================ */
+
+      const canvas = document.getElementById('arenaCanvas');
+      const ctx = canvas.getContext('2d');
+      let mode = 'offline';
+      let role = 'P1';
+      let room = '';
+      let networkInterval = null; // 로비 폴링용
+      let lastFrameTime = 0;
+
+      let mySelected = [];
+      let opponentSelected = [];
+      let p1FinalSkills = [],
+        p2FinalSkills = [];
+
+      let gameState = null;
+      let matchMeta = {
+        phase: 'lobby',
+        count: 3,
+        round: 1,
+        s1: 0,
+        s2: 0,
+        p1Ready: false,
+        p2Ready: false,
+      };
+      let countdownIntervalId = null;
+
+      // ---- 인게임 네트워크 동기화 관련 ----
+      let gameNetworkIntervalId = null;
+      const NETWORK_SYNC_INTERVAL_MS = 250;
+      let hostRequestInFlight = false;
+      let p2RequestInFlight = false;
+
+      // 온라인: 방장이 참조하는 상대(P2) 최신 입력/스킬큐
+      let remoteP2Input = { left: false, right: false, up: false };
+      let remoteP2JustPressedQueue = [];
+
+      // 온라인: P2가 자기 스킬 입력을 쌓아뒀다가 서버로 보내는 큐
+      let p2PendingSkillQueue = [];
+
+      // 관전자용 요청 가드
+      let spectatorRequestInFlight = false;
+
+      const keyState = {};
+      window.addEventListener('keydown', (e) => (keyState[e.key] = true));
+      window.addEventListener('keyup', (e) => (keyState[e.key] = false));
+
+      const prevSkillKeys = {
+        z: false,
+        x: false,
+        c: false,
+        i: false,
+        o: false,
+        p: false,
+      };
+
+      function handleServerError(err) {
+        console.error('❌ 서버 통신 에러:', err);
+        alert('서버 에러 발생: ' + (err && err.message ? err.message : err));
+      }
+
+      function detectJustPressed(keys, slotMap) {
+        const result = [];
+        keys.forEach((key, idx) => {
+          const cur = !!keyState[key];
+          if (cur && !prevSkillKeys[key]) result.push(slotMap[idx]);
+          prevSkillKeys[key] = cur;
+        });
+        return result;
+      }
+
+      /* ---------- 모드 진입 ---------- */
+      function enterMode(targetMode, targetRole) {
+        mode = targetMode;
+        if (targetRole) role = targetRole;
+        room = document.getElementById('room-code').value;
+
+        if (mode !== 'offline' && !room)
+          return alert('온라인 연동을 위한 방 번호를 입력해 주세요.');
+
+        document.getElementById('menu-screen').classList.remove('active');
+
+        if (mode === 'spectator') {
+          document.getElementById('game-screen').classList.add('active');
+          startSpectatorRelay();
+        } else {
+          document.getElementById('select-screen').classList.add('active');
+          setupLobbyUI();
+          if (mode === 'online') startLobbyPolling();
+        }
+      }
+
+      function setupLobbyUI() {
+        document.getElementById('room-title-text').innerText =
+          mode === 'offline'
+            ? '⚔️ 로컬 매치 스킬 셋업'
+            : `⚔️ 온라인 매치 방 [ ${room} ]`;
+        const p1G = document.getElementById('p1-grid');
+        const p2G = document.getElementById('p2-grid');
+        p1G.innerHTML = '';
+        p2G.innerHTML = '';
+
+        SKILL_LIST.forEach((skill) => {
+          if (mode === 'offline' || role === 'P1') {
+            p1G.innerHTML += `<button class="skill-btn" id="p1-sk-${skill.id}" onclick="selectSkillNode('P1', '${skill.id}')">${skill.name}<small>${skill.formula} · CD ${skill.cooldown}s</small></button>`;
+          }
+          if (mode === 'offline' || role === 'P2') {
+            p2G.innerHTML += `<button class="skill-btn" id="p2-sk-${skill.id}" onclick="selectSkillNode('P2', '${skill.id}')">${skill.name}<small>${skill.formula} · CD ${skill.cooldown}s</small></button>`;
+          }
+        });
+        if (mode === 'online' && role === 'P2')
+          document.getElementById('p1-grid').innerHTML =
+            "<p style='color:#666;'>상대 선수의 선택을 기다리는 중...</p>";
+        if (mode === 'online' && role === 'P1')
+          document.getElementById('p2-grid').innerHTML =
+            "<p style='color:#666;'>상대 선수의 선택을 기다리는 중...</p>";
+      }
+
+      function selectSkillNode(pType, id) {
+        let targetArr =
+          mode === 'offline' && pType === 'P2' ? opponentSelected : mySelected;
+        let prefix =
+          mode === 'offline' && pType === 'P2' ? 'p2' : pType.toLowerCase();
+        let btn = document.getElementById(`${prefix}-sk-${id}`);
+
+        if (targetArr.includes(id)) {
+          targetArr.splice(targetArr.indexOf(id), 1);
+          btn.classList.remove('selected');
+        } else {
+          if (targetArr.length >= 3)
+            return alert('함수 스킬 카드는 최대 3개까지만 채택 가능합니다.');
+          targetArr.push(id);
+          btn.classList.add('selected');
+        }
+      }
+
+      function pressReady() {
+        if (mode === 'offline') {
+          if (mySelected.length < 3 || opponentSelected.length < 3)
+            return alert('양측 플레이어 모두 스킬 3개를 골라야 합니다.');
+          p1FinalSkills = [...mySelected];
+          p2FinalSkills = [...opponentSelected];
+          launchArena();
+        } else {
+          if (mySelected.length < 3)
+            return alert('자신의 스킬 카드 3개를 장착해 주세요.');
+          document.getElementById('ready-btn').disabled = true;
+          google.script.run
+            .withSuccessHandler((srv) => updateLobbyStatus(srv))
+            .withFailureHandler(handleServerError)
+            .syncLobbyState(room, role, { ready: true, skills: mySelected });
+        }
+      }
+
+      function startLobbyPolling() {
+        networkInterval = setInterval(() => {
+          google.script.run
+            .withSuccessHandler((srv) => {
+              if (!srv) return;
+              updateLobbyStatus(srv);
+              if (srv.meta.phase === 'countdown') {
+                clearInterval(networkInterval);
+                p1FinalSkills = srv.p1.skills;
+                p2FinalSkills = srv.p2.skills;
+                launchArena();
+              }
+            })
+            .withFailureHandler(handleServerError)
+            .getRoomCurrentState(room);
+        }, 1000);
+      }
+
+      function updateLobbyStatus(srv) {
+        document.getElementById('p1-status-label').innerText = srv.meta.p1Ready
+          ? '1P: 준비 완료! ⭕'
+          : '1P: 조합 구성 중... ⏳';
+        document.getElementById('p2-status-label').innerText = srv.meta.p2Ready
+          ? '2P: 준비 완료! ⭕'
+          : '2P: 조합 구성 중... ⏳';
+        if (role === 'P1' && srv.meta.p1Ready && srv.meta.p2Ready) {
+          document.getElementById('start-btn').style.display = 'inline-block';
+        }
+      }
+
+      function pressStart() {
+        google.script.run
+          .withSuccessHandler(() => {})
+          .withFailureHandler(handleServerError)
+          .forceStartGame(room);
+      }
+
+      /* ---------- 라운드 / 경기 진행 ---------- */
+      function startCountdown() {
+        matchMeta.phase = 'countdown';
+        matchMeta.count = 3;
+        gameState = createGameState(p1FinalSkills, p2FinalSkills);
+        if (countdownIntervalId) clearInterval(countdownIntervalId);
+        countdownIntervalId = setInterval(() => {
+          matchMeta.count--;
+          if (matchMeta.count <= 0) {
+            clearInterval(countdownIntervalId);
+            matchMeta.phase = 'playing';
+          }
+        }, 1000);
+      }
+
+      function launchArena() {
+        document.getElementById('select-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+
+        startCountdown();
+
+        if (mode === 'offline') {
+          requestAnimationFrame(gameMainLoop);
+        } else if (mode === 'online' && role === 'P1') {
+          requestAnimationFrame(gameMainLoop);
+          startGameNetworkSync();
+        } else if (mode === 'online' && role === 'P2') {
+          requestAnimationFrame(gameMainLoopP2);
+          startGameNetworkSync();
+        }
+      }
+
+      function checkRoundEnd() {
+        if (gameState.winner !== null) {
+          matchMeta.phase = 'roundOver';
+          let roundWinner = gameState.winner;
+
+          if (roundWinner === 0) matchMeta.s1++;
+          else matchMeta.s2++;
+
+          if (matchMeta.s1 >= 2 || matchMeta.s2 >= 2) {
+            matchMeta.phase = 'gameOver';
+            if (gameNetworkIntervalId) {
+              clearInterval(gameNetworkIntervalId);
+              gameNetworkIntervalId = null;
+            }
+            const championText = matchMeta.s1 >= 2 ? 'PLAYER 1' : 'PLAYER 2';
+            setTimeout(() => {
+              alert(`🏆 최종 우승 선수: ${championText}`);
+              location.reload();
+            }, 100);
+          } else {
+            matchMeta.round++;
+            startCountdown();
+          }
+        }
+      }
+
+      /* ---------- 입력 처리 ---------- */
+      function buildOfflineInput() {
+        return {
+          left1: !!keyState['a'],
+          right1: !!keyState['d'],
+          up1: !!keyState['w'],
+          left2: !!keyState['ArrowLeft'],
+          right2: !!keyState['ArrowRight'],
+          up2: !!keyState['ArrowUp'],
+        };
+      }
+
+      function buildOfflineJustPressed() {
+        return {
+          p1: detectJustPressed(['z', 'x', 'c'], [0, 1, 2]),
+          p2: detectJustPressed(['i', 'o', 'p'], [0, 1, 2]),
+        };
+      }
+
+      /* ---------- 오프라인 & 방장(P1) 메인 루프 ---------- */
+      function gameMainLoop(now) {
+        if (!lastFrameTime) lastFrameTime = now;
+        const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = now;
+
+        if (mode === 'offline') {
+          if (matchMeta.phase === 'playing') {
+            const input = buildOfflineInput();
+            const justPressed = buildOfflineJustPressed();
+            gameState = updateGame(gameState, input, dt, justPressed);
+            checkRoundEnd();
+          }
+          renderEverything();
+        } else if (mode === 'online' && role === 'P1') {
+          const localJustPressed = detectJustPressed(
+            ['z', 'x', 'c'],
+            [0, 1, 2]
+          );
+          const remoteJustPressed = remoteP2JustPressedQueue.splice(
+            0,
+            remoteP2JustPressedQueue.length
+          );
+
+          if (matchMeta.phase === 'playing') {
+            const input = {
+              left1: !!keyState['a'],
+              right1: !!keyState['d'],
+              up1: !!keyState['w'],
+              left2: remoteP2Input.left,
+              right2: remoteP2Input.right,
+              up2: remoteP2Input.up,
+            };
+            gameState = updateGame(gameState, input, dt, {
+              p1: localJustPressed,
+              p2: remoteJustPressed,
+            });
+            checkRoundEnd();
+          }
+          renderEverything();
+        }
+
+        if (matchMeta.phase !== 'gameOver') requestAnimationFrame(gameMainLoop);
+      }
+
+      /* ---------- 도전자(P2) 루프 ---------- */
+      function gameMainLoopP2(now) {
+        const justPressed = detectJustPressed(['i', 'o', 'p'], [0, 1, 2]);
+        if (justPressed.length) p2PendingSkillQueue.push(...justPressed);
+
+        renderEverything();
+
+        if (matchMeta.phase !== 'gameOver')
+          requestAnimationFrame(gameMainLoopP2);
+      }
+
+      function startSpectatorRelay() {
+        setInterval(() => {
+          if (spectatorRequestInFlight) return;
+          spectatorRequestInFlight = true;
+          google.script.run
+            .withSuccessHandler((srv) => {
+              spectatorRequestInFlight = false;
+              if (!srv || !srv.meta || !srv.meta.game) return;
+              gameState = srv.meta.game;
+              matchMeta = { ...matchMeta, ...srv.meta };
+              renderEverything();
+            })
+            .withFailureHandler((err) => {
+              spectatorRequestInFlight = false;
+              handleServerError(err);
+            })
+            .getRoomCurrentState(room);
+        }, 80);
+      }
+
+      /* ---------- 네트워크 송수신 ---------- */
+      function startGameNetworkSync() {
+        if (gameNetworkIntervalId) clearInterval(gameNetworkIntervalId);
+        gameNetworkIntervalId = setInterval(() => {
+          if (matchMeta.phase === 'gameOver') {
+            clearInterval(gameNetworkIntervalId);
+            gameNetworkIntervalId = null;
+            return;
+          }
+          if (mode === 'online' && role === 'P1') {
+            sendHostStateToServer();
+          } else if (mode === 'online' && role === 'P2') {
+            sendP2InputToServer();
+          }
+        }, NETWORK_SYNC_INTERVAL_MS);
+      }
+
+      function sendHostStateToServer() {
+        if (hostRequestInFlight) return;
+        if (!gameState) return;
+        hostRequestInFlight = true;
+
+        const packet = {
+          role: 'P1',
+          p1: gameState.players[0],
+          p1Phys: {},
+          proj: gameState.projectiles,
+          meta: {
+            phase: matchMeta.phase,
+            count: matchMeta.count,
+            round: matchMeta.round,
+            s1: matchMeta.s1,
+            s2: matchMeta.s2,
+            p1Ready: matchMeta.p1Ready,
+            p2Ready: matchMeta.p2Ready,
+            game: gameState,
+          },
+        };
+        google.script.run
+          .withSuccessHandler((srv) => {
+            hostRequestInFlight = false;
+            if (srv && srv.p2) {
+              if (srv.p2.input) remoteP2Input = srv.p2.input;
+              if (
+                Array.isArray(srv.p2.justPressed) &&
+                srv.p2.justPressed.length
+              ) {
+                remoteP2JustPressedQueue.push(...srv.p2.justPressed);
+              }
+            }
+          })
+          .withFailureHandler((err) => {
+            hostRequestInFlight = false;
+            handleServerError(err);
+          })
+          .syncInGameRouter(room, packet);
+      }
+
+      function sendP2InputToServer() {
+        if (p2RequestInFlight) return;
+        p2RequestInFlight = true;
+
+        const snapshot = p2PendingSkillQueue.splice(
+          0,
+          p2PendingSkillQueue.length
+        );
+        const packet = {
+          role: 'P2',
+          p2: {
+            input: {
+              left: !!keyState['ArrowLeft'],
+              right: !!keyState['ArrowRight'],
+              up: !!keyState['ArrowUp'],
+            },
+            justPressed: snapshot,
+          },
+          p2Phys: {},
+        };
+        google.script.run
+          .withSuccessHandler((srv) => {
+            p2RequestInFlight = false;
+            if (srv && srv.meta && srv.meta.game) {
+              gameState = srv.meta.game;
+              matchMeta = { ...matchMeta, ...srv.meta };
+            }
+          })
+          .withFailureHandler((err) => {
+            p2RequestInFlight = false;
+            p2PendingSkillQueue.unshift(...snapshot);
+            handleServerError(err);
+          })
+          .syncInGameRouter(room, packet);
+      }
+
+      /* ---------- 렌더링 & HUD ---------- */
+      function renderEverything() {
+        if (!gameState) return;
+        renderGame(ctx, canvas, gameState);
+        drawCountdownOverlay();
+        updateHudDom();
+      }
+
+      function drawCountdownOverlay() {
+        if (matchMeta.phase !== 'countdown') return;
+        ctx.save();
+        ctx.fillStyle = '#ffff00';
+        ctx.font = 'bold 90px Courier New';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          matchMeta.count > 0 ? String(matchMeta.count) : 'FIGHT!',
+          canvas.width / 2,
+          canvas.height / 2 + 30
+        );
+        ctx.restore();
+      }
+
+      function updateHudDom() {
+        const p1 = gameState.players[0],
+          p2 = gameState.players[1];
+        document.getElementById('p1-hp').style.transform = `scaleX(${
+          Math.max(0, p1.hp) / p1.maxHp
+        })`;
+        document.getElementById('p2-hp').style.transform = `scaleX(${
+          Math.max(0, p2.hp) / p2.maxHp
+        })`;
+        document.getElementById('p1-hp-text').innerText = `${Math.ceil(
+          Math.max(0, p1.hp)
+        )} / ${p1.maxHp}`;
+        document.getElementById('p2-hp-text').innerText = `${Math.ceil(
+          Math.max(0, p2.hp)
+        )} / ${p2.maxHp}`;
+        document.getElementById(
+          'score-center'
+        ).innerText = `${matchMeta.s1} : ${matchMeta.s2}`;
+        document.getElementById(
+          'round-banner'
+        ).innerText = `ROUND ${matchMeta.round}`;
+
+        for (let i = 0; i < 3; i++) {
+          const s1id = p1.skills[i],
+            s2id = p2.skills[i];
+          const s1info = SKILL_LIST.find((s) => s.id === s1id);
+          const s2info = SKILL_LIST.find((s) => s.id === s2id);
+          const cd1 = p1.cooldowns[s1id] || 0;
+          const cd2 = p2.cooldowns[s2id] || 0;
+          document.getElementById(`p1-cd-${i}`).innerText = s1info
+            ? cd1 > 0
+              ? `${s1info.name} (${cd1.toFixed(1)})`
+              : `${s1info.name} ✅`
+            : '-';
+          document.getElementById(`p2-cd-${i}`).innerText = s2info
+            ? cd2 > 0
+              ? `${s2info.name} (${cd2.toFixed(1)})`
+              : `${s2info.name} ✅`
+            : '-';
+        }
+      }
+    </script>
+  </body>
+</html>
